@@ -683,6 +683,7 @@ function whenStr(m){ if(S&&S.chapter3)return "續章 · 第"+Math.max(1,m-99)+"�
 function skillXp(id,amt){ if(S.ended)return; const cur=S.skills[id]||0; if(cur>=10)return;
   S.skillXp[id]=(S.skillXp[id]||0)+amt; const need=20+cur*14;
   if(S.skillXp[id]>=need&&cur<10){S.skills[id]=cur+1;S.skillXp[id]=0;log("技能提升：【"+SKILLS[id]+"】達到 "+(cur+1)+" 級。");toast(SKILLS[id]+" 提升至 "+(cur+1)+" 級");checkCareers();} }
+function gainSkill(id,pts){ if(S.ended)return; const before=S.skills[id]||0; S.skills[id]=clamp(before+pts,0,10); if(S.skills[id]>before){ log("技能提升：【"+SKILLS[id]+"】達到 "+S.skills[id]+" 級。"); toast(SKILLS[id]+" 提升至 "+S.skills[id]+" 級"); checkCareers(); } }
 function markSeen(id){ if(!S.beastsSeen[id]){S.beastsSeen[id]=true;} }
 /* ================= 幻水三件套：經驗等級／本命武器鍛造／巫印 ================= */
 /* 1) 經驗等級：幻水追趕曲線——打高自己等級嘅敵，經驗倍增；低等隊友跟主角等級同步追趕，唔使逐個磨。 */
@@ -1177,7 +1178,7 @@ function doAction(a){ if(S.ended||modalOpen)return;
   if(a==="gather"){ S.acted=true; const R=S.region; let txt="",gain=0;
     if(R==="shennong"){ gain=ri(8,16); skillXp('med',10); skillXp('farm',6); S.flags.herbs=(S.flags.herbs||0)+1; txt="在藥谷採藥一節，辨識草木，採得靈藥。"; }
     else if(R==="donghai"){ gain=ri(10,20); skillXp('boat',10); skillXp('cook',6); txt="隨漁人出海，網魚曬鹽，海風把你吹得黝黑。"; }
-    else if(R==="kunlun"||R==="buzhou"){ gain=ri(6,14); skillXp('divine',8); txt="在絕巔採玉拾石，與天最近的地方，連呼吸都帶著寒意。"; }
+    else if(R==="kunlun"||R==="buzhou"){ gain=ri(6,14); skillXp('divine',8); S.flags.ritual=true; txt="在絕巔採玉拾石，與天最近的地方，連呼吸都帶著寒意。你在絕巔設祭獻玉，祀天一場。"; }
     else if(R==="qingqiu"){ gain=ri(9,17); skillXp('tame',8); txt="在青丘山野採集，狐影幢幢，總在你回頭時消失。"; }
     else { gain=ri(7,14); skillXp('hunt',6); skillXp('farm',6); txt="在野外採集狩獵，換些盤川。"; }
     if(S.party.includes("stoneuncle"))gain=Math.round(gain*1.25);
@@ -1275,10 +1276,10 @@ function talkMum(){ if(S.region!=="jishui"){ toast("母親在姬水老家"); ret
   let body="<p>母親給你盛了碗粟米粥，絮絮說著村裡的瑣事：誰家嫁女，誰家的牛下了崽。</p>";
   if(S.flags.song&&!S.flags.mumSong){ S.flags.mumSong=true; body+="<p>你提起昆侖山上那首一模一樣的歌。母親的手，忽然停住了。</p><p>「那首歌……」她望著灶火，輕聲說，「不是哄孩子的歌。是祭歌。祭大地之母的。我們這一脈的女人，代代都會唱——你外祖母臨死前拉著我的手說：歌在，人就還記得，『她』就還在。」</p><p>她沒有說『她』是誰。但你聽見灶火噼啪，像大地在很深的地方，翻了個身。【祖巫 · 后土：其祭仍在人間】</p>"; S.zuwu.houtu="awake"; }
   else if(S.flags.father2&&!S.flags.mumAxe){ S.flags.mumAxe=true; body+="<p>你把石斧背上的小字指給母親看。她看了很久，說：「你父親臨走前，把斧頭擦了又擦。他說，這斧頭認得路——等你哪天看懂上面的字，就順著它走，走到昆侖去。」</p>"; }
-  else if(S.flags.shennongDead&&!S.flags.mumGrief){ S.flags.mumGrief=true; body+="<p>「神農那样的人，」母親說，「一輩子替人痛，最後連痛都沒人替他。」她往你碗裡又添了一勺，「阿石，你要做大事，母親不攔你。但你要記得回來食飯。」</p>"; }
+  else if(S.flags.shennongDead&&!S.flags.mumGrief){ S.flags.mumGrief=true; body+="<p>「神農那樣的人，」母親說，「一輩子替人痛，最後連痛都沒人替他。」她往你碗裡又添了一勺，「阿石，你要做大事，母親不攔你。但你要記得回來食飯。」</p>"; }
   fav("mum",4); S.stamina=clamp(S.stamina+10,0,100);
   simpleModal("母親",body+"<p class='muted'>（好感 +4 · 體力 +10）</p>"); advanceMonths(1); }
-function confirmHermit(){ simpleModal("歸隱","<p>哪個陣營都不入，哪條路都不走到盡頭——回姬水，種田，捕魚，陪母親把日子過完。</p><p>這也是一種結局。而且，未必輸給任何人。</p>", "再想想"); 
+function confirmHermit(){ simpleModal("歸隱","<p>哪個陣營都不入，哪條路都不走到盡頭——回姬水，種田，捕魚，陪母親把日子過完。</p><p>這也是一種結局。而且，未必輸給任何人。</p>", "繼續"); 
   queueModal(()=>{ modalOpen=true; $("#modal-wrap").style.display="flex"; $("#modal").innerHTML='<h2 class="brush">歸隱姬水</h2><div class="mtext"><p>真的放下一切，歸隱終老？</p></div><div class="choices"><button class="btn primary" id="hy-y">就此歸隱</button><button class="btn" id="hy-n">還未到時候</button></div>';
    $("#hy-y").onclick=()=>{ closeModal(); doEnding("hermit"); }; $("#hy-n").onclick=()=>closeModal(); }); }
 /* ================= 部落事務 ================= */
@@ -1301,7 +1302,7 @@ function openDuty(){ queueModal(()=>{ modalOpen=true; $("#modal-wrap").style.dis
     if(k==="leave"){ S.allegiance=null; S.karma=clamp(S.karma-8,-100,100); S.hist=clamp(S.hist-4,-100,100); log("你脫離了陣營。消息傳開，有人搖頭，有人說你聰明。"); }
     if(k==="work"){ S.acted=true; const power=S.stats.wu+S.stats.zhi+S.fame; const ok=Math.random()*100<power;
       if(ok){ const g=ri(10,22); gainMoney(g); S.rep+=6; S.fame+=3; if(S.flags.warTime)S.flags.warcredit=true; log("替陣營辦成一樁差事，賞貝幣 "+g+"，聲望漸起。"); }
-      else { S.stamina-=12; log("差事辦砸了，挨了一頓訓。好在沒出人命。"); } }
+      else { S.stamina=clamp(S.stamina-12,0,100); log("差事辦砸了，挨了一頓訓。好在沒出人命。"); } }
     if(k==="intel"){ const hints=[]; if(!S.flags.banquanDone)hints.push("阪泉的風，越來越緊了——兩族開戰，只在旦夕（約在第三、四年間）。"); if(S.flags.banquanDone&&!S.flags.zhuoluDone)hints.push("蚩尤在東方整合九黎，涿鹿之野，遲早是天下大勢的墳場，也是功名的產房。"); if(S.flags.zhuoluDone)hints.push("天下初定，史官們已經在磨刀——磨的是筆。誰的故事被寫成什麼樣，就看這幾年了。"); if(S.chapter3)hints.push("天庭收官在即：定稿之日一到，記憶與史書一併『歸正』。你的時間，是倒數的。"); simpleModal("天下大勢","<p>"+(hints.join("</p><p>")||"暫無風聲。")+"</p>"); }
     closeModal(); if(k!=="intel"){ advanceMonths(1); postAction(); } });
   $("#du-x").onclick=()=>closeModal(); }); }
@@ -1643,7 +1644,7 @@ function renderFolkList(){ const el=$("#folk-list"); if(!el||!S)return; let h=""
  const core=Object.keys(NPCS).filter(id=>S.metNPC&&S.metNPC[id]);
  if(match("姬岩","jishui","失蹤")) h+='<h3 style="margin-top:6px">至親</h3>'+folkRow("🪓","姬岩","父親 · 守陵人一脈 · 守簿人第十六 · 姬水獵戶","失蹤",'<br><span class="small">三年前獨入青要山獵異獸，一去不返。生死不明——這一頁，空著等他。</span>');
  h+='<h3 style="margin-top:6px">核心人物（'+core.length+'）</h3>';
- h+=core.length?core.map(id=>{ const n=NPCS[id]; const st=personStatus(id); if(!match(n.name,n.region,st))return ""; let extra=""; const ci=COMPANIONS[id]; if(ci&&S.party.includes(id))extra=' <span class="tag">同行</span>'; if(S.pendingReq&&S.pendingReq.who===id)extra+=' <span class="tag" style="background:var(--red);color:#fff">有未了之事</span>'; if(id==="abao"&&S.flags.abaoNamed)extra+='<br><span class="small">真名：饗 · 他死後，你把這個字重新刻回空了的玉佩上</span>'; else if(RELATIONS[id])extra+='<br><span class="small">關係：'+subName(RELATIONS[id])+'</span>'; if(MUSIC.charSongs[id])extra+=' <button class="btn sm" data-song="'+id+'">♪ 主題歌</button>'; return folkRow(n.face,n.name,n.title+" · "+REGIONS[n.region].name,st,extra); }).join(""):'<p class="small">尚未結識任何人。</p>';
+ h+=core.length?core.map(id=>{ const n=NPCS[id]; const st=personStatus(id); if(!match(n.name,n.region,st))return ""; let extra=""; const ci=COMPANIONS[id]; if(ci&&S.party.includes(id))extra=' <span class="tag">同行</span>'; if(S.pendingRequest&&S.pendingRequest.who===id)extra+=' <span class="tag" style="background:var(--red);color:#fff">有未了之事</span>'; if(id==="abao"&&S.flags.abaoNamed)extra+='<br><span class="small">真名：饗 · 他死後，你把這個字重新刻回空了的玉佩上</span>'; else if(RELATIONS[id])extra+='<br><span class="small">關係：'+subName(RELATIONS[id])+'</span>'; if(MUSIC.charSongs[id])extra+=' <button class="btn sm" data-song="'+id+'">♪ 主題歌</button>'; return folkRow(n.face,n.name,n.title+" · "+REGIONS[n.region].name,st,extra); }).join(""):'<p class="small">尚未結識任何人。</p>';
  const mids=MID_NPCS.filter(m=>S.metMid&&S.metMid[m.id]); h+='<h3 style="margin-top:14px">各地頭面（'+mids.length+' / '+MID_NPCS.length+'）</h3>';
  h+=mids.length?mids.map(m=>{ const st=(S.deadPeople&&S.deadPeople[m.id])?"已逝":"在生"; return match(m.name,m.region,st)?folkRow(m.face,m.name,m.role+" · "+REGIONS[m.region].name+" · "+m.fac,st):""; }).join(""):'<p class="small">尚未拜訪各地頭面人物。</p>';
  let amb=[]; Object.keys(REGIONS).forEach(r=>folkList(r).forEach(p=>{ if(S.metAmb&&S.metAmb[p.key])amb.push(p); }));
@@ -1697,22 +1698,22 @@ function armyCmd(k){ if(!AB)return; const a=AB; let line="";
 /* 陣亡名冊：大戰之後，具名傷亡——兩邊都死玩家認識的人 */
 function markMidDead(id,cause,list){ if(S.deadPeople[id])return; S.deadPeople[id]=cause; S.metMid=S.metMid||{}; S.metMid[id]=true; const m=MID[id]; if(m)list.push({name:m.name,line:m.role+" · "+REGIONS[m.region].name}); }
 function markFolkDead(region,idx,cause,list){ const p=folkList(region)[idx]; if(!p||S.deadFolk[p.key])return; S.deadFolk[p.key]=cause; S.metAmb=S.metAmb||{}; S.metAmb[p.key]=true; list.push({name:p.name,line:p.role+" · "+REGIONS[region].name}); }
-function warDead(war,side){ const list=[];
+function warDead(war,side,after){ const list=[];
  if(war==="banquan"){ if(side==="huang"){ markMidDead("m_bq_vet","阪泉之戰 · 戰歿",list); markFolkDead("banquan",4,"阪泉之戰",list); markFolkDead("shennong",3,"阪泉之戰 · 流矢",list); }
   else if(side==="yan"){ markMidDead("m_bq_horse","阪泉之戰 · 戰歿",list); markFolkDead("banquan",2,"阪泉之戰",list); markFolkDead("jishui",7,"阪泉之戰 · 徵夫未歸",list); }
   else { markMidDead("m_bq_horse","阪泉之戰 · 戰歿",list); markFolkDead("banquan",2,"阪泉之戰",list); markFolkDead("banquan",9,"阪泉之戰 · 流散",list); } }
  if(war==="zhuolu"){ if(side==="huang"){ markMidDead("m_zl_scout","涿鹿之戰 · 戰歿",list); markMidDead("m_zl_smith","涿鹿之戰 · 戰歿",list); markFolkDead("zhuolu",1,"涿鹿之戰",list); markFolkDead("zhuolu",6,"涿鹿之戰",list); markFolkDead("zhuolu",11,"涿鹿之戰",list); }
   else if(side==="chi"){ markMidDead("m_bq_horse","涿鹿之戰 · 戰歿",list); markFolkDead("zhuolu",3,"涿鹿之戰",list); markFolkDead("zhuolu",8,"涿鹿之戰",list); markFolkDead("banquan",5,"涿鹿之戰 · 殉軍",list); }
   else { markMidDead("m_zl_scout","涿鹿之戰 · 戰歿",list); markFolkDead("zhuolu",1,"涿鹿之戰",list); markFolkDead("zhuolu",6,"涿鹿之戰",list); } }
- if(list.length) simpleModal("陣亡名冊 · "+(war==="banquan"?"阪泉":"涿鹿"),"<p>戰後清點。勝負寫進史書之前，先寫下這些名字——他們都是你見過、說過話的人：</p>"+list.map(x=>"<p>· <b>"+x.name+"</b> <span class='muted'>"+x.line+"</span></p>").join("")+"<p class='small'>人物誌已更新。死者不復生——這一頁，只會愈寫愈長。</p>"); }
+ if(list.length){ const wdTitle="陣亡名冊 · "+(war==="banquan"?"阪泉":"涿鹿"); const wdBody="<p>戰後清點。勝負寫進史書之前，先寫下這些名字——他們都是你見過、說過話的人：</p>"+list.map(x=>"<p>· <b>"+x.name+"</b> <span class='muted'>"+x.line+"</span></p>").join("")+"<p class='small'>人物誌已更新。死者不復生——這一頁，只會愈寫愈長。</p>"; if(after){ queueModal(()=>{ modalOpen=true; const w=$("#modal-wrap"); w.style.display="flex"; $("#modal").innerHTML='<h2 class="brush">'+wdTitle+'</h2><div class="mtext">'+wdBody+'</div><div class="choices"><button class="btn primary" id="wd-ok">繼續</button></div>'; $("#wd-ok").onclick=()=>{ closeModal(); after(); }; }); } else simpleModal(wdTitle,wdBody); } else if(after) after(); }
 function storyBanquan(){ S.flags.warTime=true;
   showCutscene({id:"banquan",img:"assets/img10.webp",song:"banquan_oath",persp:S.allegiance||"none",title:"阪泉之戰",
    paras:"<p>第三年秋，阪泉的野草黃了。有熊氏軒轅，與神農氏炎帝，三戰於阪泉之野——《史記》將來會這樣寫。</p><p>但你站在野地裡，聞到的不是史書的墨香，是血、汗，和燒焦的粟米。炎帝老了。他的兵，多是拿鋤頭的手；軒轅的兵，眼睛裡有火。</p><p>開戰前夜，兩邊的傷兵營裡，都出現過一個青衣人：不問陣營，見傷就治，用的藥方，是『三青三白』四味草。他走時只留一句話：「痛會過去，帳要記清。」軒轅的軍醫說，那是崆峒來的真人。神農的藥童說，那是山裡的神人。沒有人多想——打仗的時候，誰有空多想。</p><p>現在，輪到你選：站在哪一邊，看這場仗打完。</p>",
    choices:[{t:"助炎帝 —— 站到最後"},{t:"助軒轅 —— 順天應人"},{t:"兩不相幫 —— 只救傷兵"}],
-   onDone:(i)=>{ S.flags.banquanDone=true; S.flags.warTime=false; warDead("banquan", i===0?"yan":(i===1?"huang":"none"));
-     if(i===0){ S.flags.routeLock=S.flags.routeLock||"yan"; duelBanquanYan(); }
-     else if(i===1){ S.flags.routeLock=S.flags.routeLock||"huang"; banquanHuang(); }
-     else if(i===2||i===-1){ S.flags.banquanNeutral=true; S.karma=clamp(S.karma+6,-100,100); fav("shennong",6); fav("xuanyuan",3);
+   onDone:(i)=>{ S.flags.banquanDone=true; S.flags.warTime=false;
+     if(i===0){ S.flags.routeLock=S.flags.routeLock||"yan"; warDead("banquan","yan",()=>duelBanquanYan()); }
+     else if(i===1){ S.flags.routeLock=S.flags.routeLock||"huang"; warDead("banquan","huang",()=>banquanHuang()); }
+     else if(i===2||i===-1){ warDead("banquan","none"); S.flags.banquanNeutral=true; S.karma=clamp(S.karma+6,-100,100); fav("shennong",6); fav("xuanyuan",3);
        log("阪泉之戰，你沒有拿兵器，只背著藥簍穿梭兩軍之間。戰後清點，炎帝敗退，軒轅勝——歷史照舊。只是兩邊的傷兵，都記得一個姬水的阿石。",true); postAction(true); } } }); }
 function duelBanquanYan(){ startDuel({name:"大鴻",glyph:"🛡️",hp:120,atk:13,moves:["挑簾槍","壓陣劈","掃堂腿"],title:"阪泉陣前 · 大鴻",img:"assets/img11.webp",
    intro:"你站到了炎帝一邊。陣前，有熊氏大將大鴻策馬而出，指名要與『姬水阿石』一戰——他要先折了炎帝軍中新起的名氣。",
@@ -1768,12 +1769,12 @@ function storyCoinOffer(){ S.flags.coinOffered=true;
   showCutscene({id:"coin",img:"assets/img15.webp",persp:knows?"awake":"happy",title:"功成 · 青史之議",
    paras:"<p>天下既定。軒轅在釜山合符，諸侯來朝。慶功的宴上，他親自為你斟酒，說了一句讓滿座靜下來的話：「阿石，這天下，有你一半。」</p><p>封侯的詔書已經寫好，史官正在把你的名字，一筆一筆刻進竹簡。"+(knows?"你望著那位隨軍史官的背影，忽然想起那些你查到的東西——餌糧、草稿、眼睛之印。你手裡的酒，晃了一下。":"你望著滿座的功臣，望著帳外初定的天下，心裡只有一句話：這一世，值了。")+"</p>",
    choices: knows?[{t:"什麼都不說，飲盡這碗酒（迎接結局）"},{t:"退席。有些路，還沒走完"}]:[{t:"飲盡這碗酒（迎接結局）"},{t:"退席。有些路，還沒走完"}],
-   onDone:(i)=>{ if(i===0){ doEnding(knows?"coin_awake":"coin_happy"); } else { log("你退了席。詔書還在，酒還溫——你只是覺得，這個故事，不該在這裡收尾。",true); postAction(true); } } }); }
+   onDone:(i)=>{ if(i===-1){ S.flags.coinOffered=false; postAction(true); return; } if(i===0){ doEnding(knows?"coin_awake":"coin_happy"); } else { log("你退了席。詔書還在，酒還溫——你只是覺得，這個故事，不該在這裡收尾。",true); postAction(true); } } }); }
 function storyChiFinal(){ S.flags.chiFinalDone=true;
   showCutscene({id:"chifinal",img:"assets/img16.webp",persp:"chi",title:"九黎爭鼎",
    paras:"<p>涿鹿之後，天下沒有像『原來的歷史』那樣走。九黎的旗插遍中原，軒轅退往有熊，炎帝的餘部觀望。</p><p>蚩尤在涿鹿之野築壇，問你：「史官問我，這一朝，該用什麼名號。我說——先不忙定名號。先定一件事：這一回的史，不許任何人替別人寫。」</p><p>壇下，九黎的、炎帝的、有熊的降人，黑壓壓跪了一地。一個新時代，要在你眼前開始了——好與壞，都還沒寫。</p>",
    choices:[{t:"與蚩尤共定新朝（迎接結局）"},{t:"退一步。鼎還未穩，我再看看"}],
-   onDone:(i)=>{ if(i===0)doEnding("chi_lord"); else { log("你退後一步。蚩尤看了你一眼，沒有勉强——他這種人，從不勉强任何人。這份尊重，有時比勸進更重。",true); postAction(true); } } }); }
+   onDone:(i)=>{ if(i===-1){ S.flags.chiFinalDone=false; postAction(true); return; } if(i===0)doEnding("chi_lord"); else { log("你退後一步。蚩尤看了你一眼，沒有勉强——他這種人，從不勉强任何人。這份尊重，有時比勸進更重。",true); postAction(true); } } }); }
 /* ================= 登頂抉擇 ================= */
 function checkSummits(){ if(S.ended||modalOpen)return;
   for(const k in CAREERS){ if(PEAKED[k]||S.flags["summit_"+k])continue; if(careerRank(k)>=5){ S.flags["summit_"+k]=true; summitModal(k); return; } }
@@ -1933,7 +1934,7 @@ function checkCh3(){ if(!S.chapter3||S.ended)return; for(const e of CH3_EVENTS){
   if(el>=23&&!S.flags.press4){ S.flags.press4=true;
     startDuel({name:"姚籍",glyph:"📜",hp:150,atk:16,moves:["銷籍","抹名","封口"],title:"收官 · 執簿使姚籍",img:"assets/img21.webp",intro:"來的人叫姚籍，是天庭的執簿使，穿著史官的袍，手裡真的捧著一本簿。他翻到某一頁，念出你的名字、生辰、兩世的結局——一字不差。然後他合上簿：「局外之人，該歸位了。」他的招式沒有名字叫喊，只有處置：銷你的籍，抹你的名，封你的口。",
      onWin:()=>{ S.flags.press4win=true; log("執簿使敗退，簿頁散了一地。你拾起一頁——上面寫著的，正是下一頁的你。该頁的墨，還沒乾。",true); postAction(true); },
-     onLose:()=>{ log("你被執簿使打飛，他卻没有補刀，只是把簿翻回原頁：「還未到時候。定稿那日，我再來收你。」",true); postAction(true); }}); return; }
+     onLose:()=>{ log("你被執簿使打飛，他卻沒有補刀，只是把簿翻回原頁：「還未到時候。定稿那日，我再來收你。」",true); postAction(true); }}); return; }
 }
 /* ================= 碎片回溯（續章可入） ================= */
 const FLASHBACKS={
@@ -1941,10 +1942,10 @@ const FLASHBACKS={
   h2:{t:"回溯 · 造字之夜",b:"<p>倉頡的帳裡，燭火通明。他寫完第一千個字，帳外的野地裡，鬼哭了一夜。你看見他對著一片龜甲發呆——那個字，上半是天，下半是簿。他寫了，又刮掉；刮掉，又寫。</p><p>帳外有個聲音輕輕說：「寫完它，你就是千古第一功臣。」倉頡的手，停在半空，最終，把龜甲藏進了懷裡。</p>",x:"鬼夜哭，哭的不是字。是從那夜起，連哭，都要被人記下來。"},
   h3:{t:"回溯 · 草稿",b:"<p>軒轅還沒打贏阪泉，禪讓的詔書草稿，已經躺在史官的案上了。年月留空，落款有印。你看著那個『替』他寫詔的人——他寫的時候，臉上沒有惡意，只有熟練。像一個寫了十七次的人，寫第十八次。</p>",x:"原來體面，是可以預先寫好的。"},
   c1:{t:"回溯 · 鑄兵之夜",b:"<p>九黎的鑄爐，火光沖天。第一把銅刀出爐，蚩尤親手開刃。爐邊不知何時多了一個生人，看了半宿，留下一句『鑄兵者命不長』，轉身走進霧裡。你追出去——霧裡沒有人，只有一串腳印，走到一半，忽然變成了眼睛的形狀。</p>",x:"通知，詛咒，預言——原來是同一樣東西，換了三個名字。"},
-  c2:{t:"回溯 · 鄧林",b:"<p>夸父倒在河、渭之間，手還伸向西邊。他手杖落地的地方，你俯下身，聽見杖身裡的刻痕在輕輕響——那不是風聲，是一代代夸父族人記事的聲音：哪年大旱，哪年祖神來過，哪年，有人把太陽『挪』了一下。</p><p>杖化作桃林之前，最後一格刻痕，是空的。留給你的。</p>",x:"你把那一格的样子記住了。將來若有机会，你會替他刻完。"},
+  c2:{t:"回溯 · 鄧林",b:"<p>夸父倒在河、渭之間，手還伸向西邊。他手杖落地的地方，你俯下身，聽見杖身裡的刻痕在輕輕響——那不是風聲，是一代代夸父族人記事的聲音：哪年大旱，哪年祖神來過，哪年，有人把太陽『挪』了一下。</p><p>杖化作桃林之前，最後一格刻痕，是空的。留給你的。</p>",x:"你把那一格的樣子記住了。將來若有机会，你會替他刻完。"},
   c3:{t:"回溯 · 蚩尤遺書",b:"<p>涿鹿敗局已定那夜，蚩尤在帳裡寫了一夜。天亮，他把帛書交給親衛，只說了句：「藏好。等一個兩世都來的人。」親衛問：『大王，寫的是什麼？』蚩尤望著帳外的霧：『寫的是——我不認輸給筆。』</p>",x:"有些遺書，收信人要等幾千年。"},
   n1:{t:"回溯 · 河圖",b:"<p>龍馬負圖出河那年，圍觀的人跪了一地。只有一个人站著——他站在人群最後，穿著不屬於任何部落的衣，手裡拿著筆。他不是在看圖，他是在『對』圖：圖上每亮起一紋，他就在自己的簿上，記下一筆。</p>",x:"原來從第一天起，就有人在旁邊，對著帳。"},
-  n2:{t:"回溯 · 守簿人",b:"<p>你父親出發前夜，把石斧擦了又擦，對母親說：『守簿人守到第十六代，簿就快滿了。滿了，他們就要來收。我去把最後幾頁，藏到他們找不到的地方。』母親拉著他的袖子。他笑笑：『藏好，我就回來。』</p><p>他没回來。但他藏的東西，你這一世，正在一塊一塊拾回來。</p>",x:"父親失蹤之謎，到這一刻，你全懂了。他不是失蹤——他是替你，先走了一步。"},
+  n2:{t:"回溯 · 守簿人",b:"<p>你父親出發前夜，把石斧擦了又擦，對母親說：『守簿人守到第十六代，簿就快滿了。滿了，他們就要來收。我去把最後幾頁，藏到他們找不到的地方。』母親拉著他的袖子。他笑笑：『藏好，我就回來。』</p><p>他沒回來。但他藏的東西，你這一世，正在一塊一塊拾回來。</p>",x:"父親失蹤之謎，到這一刻，你全懂了。他不是失蹤——他是替你，先走了一步。"},
   n3:{t:"回溯 · 鑿碑人",b:"<p>不周山巔，殘碑剛立好的那年。寫碑的人刻完最後一行，忽然被人從身後按住——來的人穿著史官袍，手裡拿著鑿子，一下一下，把最後一行鑿掉。寫碑的人沒有反抗，只是問：『連一句真話，都容不下？』</p><p>鑿碑的人說：「容得下。所以要鑿在石頭上——石頭，比人長命。等一個讀得懂的人。」</p>",x:"原來鑿碑的人，也在留路。這個局裡，每個人都在用自己的方式，留一手。"}
 };
 function playFlashback(id){ const f=FLASHBACKS[id]; if(!f)return; S.flags["fb_"+id]=true;
@@ -2059,7 +2060,7 @@ const ENDING_TEXT={
   true_rewrite:"<p>你拾起了筆。</p><p>元始天尊看著你，緩緩讓開了案。『寫吧。』他說，『寫壞了，不要怪簿。』</p><p>你寫的第一行，是給祖巫正名：十二個名字，一個一個，寫回史書的正傳。第二行，是給你父親：姬岩，守簿人第十六，其名不抹，其人安葬。第三行，你寫：『自今而後，不得抹名，不得洗憶，不得以天命殺人。』</p><p>你寫得很慢，很小心。你把戰爭寫短，把饑荒寫輕，把好人的命寫長。這是你能想到的，最慈悲的劇本。</p><p>只是，筆一旦拾起，有些事就不由你了：總有人要來問『天意如何』，總有簿要批，總有名字，要你定生死。你坐在那張案後面的時間，一年比一年長。你回姬水的次數，一年比一年少。母親的粥，你後來，是在夢裡吃的。</p><p>很多年以後的一個夜裡，你批簿批到倦，抬頭望向門外。門外站著一個少年，二十歲上下，手裡攥著一把石斧，眼睛裡全是問題。</p><p>你望著他，忽然打了個寒顫——你想起，自己也曾經這樣，站在一個坐著的人面前。</p><p>筆還在你手裡。墨，還沒有乾。</p>",
   true_burn:"<p>你合上了簿，付之一炬。</p><p>火起的那一刻，整個天庭的鐘，一起響了——不是警鐘，是那種壓了太久、終於鬆開的聲音。后土站在火光裡，臉上有淚：『燒了它，我們這些被寫出來的人，會怎樣？』</p><p>你說：『會疼。會怕。會不知道明天怎樣——會像個活人一樣。』</p><p>簿燒了三日。第四日，天下各地的人醒來，都覺得心裡空了一塊，又輕了一塊。史官們發現，他們寫什麼都可以了——也可以，什麼都不寫。</p><p>你回了姬水。母親問你去了哪裡，這麼久。你說：去燒了一本，很厚很厚的書。</p><p>母親說：『燒得好。書太厚，壓人。』</p>{去留}",
   plain:"<p>天下初定嗰年，你坐在姬水的河邊，看年輕人下水摸魚。</p><p>你這一生，去過些地方，見過些人，獵過些獸，也錯過些事。沒有登頂，沒有留名，部落裡的人提起你，說的是：『阿石啊，是個老實人。』</p><p>老實人。你想了想，覺得這個評語，不差。</p><p>母親早走了，屋頂的茅草換了十幾茬。你把父親的石斧，傳給了孫輩——斧背上有行小字，你一輩子，沒看懂。</p><p>看不懂，也沒關係。日子，是過出來的，不是看懂的。</p>",
-  war_death:"<p>涿鹿的霧，散了三日才散盡。</p><p>清點戰場的人，在一具具屍首裡，翻到一個姬水的年輕人，手裡還握著一把石斧。斧背上有行小字，沒人認得。</p><p>他的名字，沒有進任何一份戰報。勝方的史官太忙，敗方的史官——敗方已經沒有史官了。</p><p>母親在姬水等了他三年。第三年，她把他的碗，從灶台上收了起來，放進櫃子最裡面。</p><p>戰爭從不問你準備好没有。它只問：你在不在場。</p>",
+  war_death:"<p>涿鹿的霧，散了三日才散盡。</p><p>清點戰場的人，在一具具屍首裡，翻到一個姬水的年輕人，手裡還握著一把石斧。斧背上有行小字，沒人認得。</p><p>他的名字，沒有進任何一份戰報。勝方的史官太忙，敗方的史官——敗方已經沒有史官了。</p><p>母親在姬水等了他三年。第三年，她把他的碗，從灶台上收了起來，放進櫃子最裡面。</p><p>戰爭從不問你準備好沒有。它只問：你在不在場。</p>",
   poison_death:"<p>那味草，葉如茶，香如蜜。</p><p>你嘗下去的時候，谷裡的人還來不及攔。神農說過，嘗毒的人，要先備好解藥——你備了，只是，你的身體，比神農的，差了那麼一點運氣。</p><p>姜苓抱著你，哭著喊你的名字。你最後聽見的，是藥谷的風，和一句沒說完的話：『記下來……這一味，叫斷腸……』</p><p>你的名字，進了《百草經》的附錄，只有八個字：『姬水阿石，嘗草而卒。』</p><p>八個字，也是留名。這條路，本來就有人走不完——你走到了你要走的那一段。</p>",
   finalized:"<p>第三十節，定稿之日。</p><p>那天沒有天象，沒有異聲。只是所有人醒來，都覺得昨夜睡得特別沉。你坐在姬水河邊，忽然發現，自己想不起父親石斧上的字了。想不起阪泉那張藥方。想不起，那首歌的最後一段。</p><p>史書定稿了。新的一本，乾淨，體面，沒有裂縫。</p><p>你回屋，看見母親在灶邊。她回頭看你，笑著說：『阿石，食粥啦。』</p><p>一切如常。如常得，像什麼都沒有發生過。</p><p>只有河邊那座舊祭壇的石縫裡，還嵌著一塊小小的石片，上面刻著一隻眼睛——它還要再等，等下一個，把它拾起來的人。</p>"
 };
@@ -2475,7 +2476,7 @@ const FRAGMENTS={
   c2:{side:"九黎",name:"碎片 · 鄧林之杖",hint:"夸父棄杖化為鄧林——他追日之前，在杖上刻了字。"},
   c3:{side:"九黎",name:"碎片 · 蚩尤遺書",hint:"蚩尤若敗，他會留一句話給後世。那句話，不在史書裡。"},
   n1:{side:"中立",name:"碎片 · 河圖殘卷",hint:"昆侖墟深處，龍馬負來的圖，缺了最中間的一塊。"},
-  n2:{side:"中立",name:"碎片 · 石斧銘文",hint:"你父親那把石斧，斧背内側刻著你一直没留意的字。"},
+  n2:{side:"中立",name:"碎片 · 石斧銘文",hint:"你父親那把石斧，斧背内側刻著你一直沒留意的字。"},
   n3:{side:"中立",name:"碎片 · 不周殘碑",hint:"不周山巔的殘碑，寫著天傾西北的原因——不是共工。是安排。"}
 };
 /* ================= 線索（兩套：黃帝線索／蚩尤線索，跨周目保存） ================= */
@@ -2541,12 +2542,12 @@ const EVENTS=[
 /* ---------- 全域日常 ---------- */
 {id:"ev_rain",region:"any",title:"山雨",body:"<p>山雨說來就來，你躲進一棵老榕的樹冠下，旁邊還躲著一個趕路的婦人姚英，懷裡抱著一捆濕柴。</p>",choices:[
  {t:"把乾柴分她一半，自己淋一段路",karma:6,fx:S=>{S.rep+=3;return "姚英千恩萬謝，說姬水阿石是個好後生。部落聲望微升。";}},
- {t:"各躲各的，顧好自己先",fx:S=>{return "雨停了，你衣裳半乾，老嫗的柴全濕了。她没說什麼，只是走得很慢。";}}]},
+ {t:"各躲各的，顧好自己先",fx:S=>{return "雨停了，你衣裳半乾，老嫗的柴全濕了。她沒說什麼，只是走得很慢。";}}]},
 {id:"ev_merchant",region:"any",title:"過路行商",body:"<p>一個背著龜甲與貝幣的行商任甲攔住你，說他有一味「不死之藥」的邊角料，賤賣十貝。</p>",choices:[
  {t:"買下（貝幣 -10）",chk:S=>S.money>=10||"貝幣不足",fx:S=>{S.money-=10;if(Math.random()<0.3){S.flags.elixir=true;return "入手時你聞了聞——竟是真藥的一角！日後或許救命。【獲得：不死藥邊角】";}return "你回去越想越不對：那味道，分明是曬乾的菌子。行商早已無影無蹤。";}},
  {t:"笑著走開",fx:S=>{S.stats.zhi+=1;return "行商在你身後喊：後生仔，聰明人通常活不長的——你當是耳邊風。智慧微升。";}}]},
 {id:"ev_child",region:"any",title:"迷途的孩子",body:"<p>林子裡有個孩子哭著找母親，腳邊還有一條色彩斑斕的蛇，正吐著信子。</p>",choices:[
- {t:"先趕蛇，再抱孩子回部落",karma:8,fx:S=>{S.flags.saved=(S.flags.saved||0)+1;S.rep+=5;S.stamina-=10;return "蛇被你的石斧驚走。孩子的母親抱著他向你叩首——救人一命的感覺，比獵到大獸還實在。";}},
+ {t:"先趕蛇，再抱孩子回部落",karma:8,fx:S=>{S.flags.saved=(S.flags.saved||0)+1;S.rep+=5;S.stamina=clamp(S.stamina-10,0,100);return "蛇被你的石斧驚走。孩子的母親抱著他向你叩首——救人一命的感覺，比獵到大獸還實在。";}},
  {t:"大聲呼喊引大人來，自己不近前",fx:S=>{S.rep+=2;return "附近的獵人趕來處理了。你站得遠遠的，孩子平安，你也平安。";}}]},
 {id:"ev_oldfriend",region:"any",once:true,title:"父親的舊友",body:"<p>一個跛腳的老獵人在路邊攔住你，盯著你背上的石斧看了很久：「這斧……是姬岩的。你是他兒子？」姬岩，是你父親的名字。村裡人很少提起。</p>",choices:[
  {t:"追問父親當年的事",fx:S=>{S.flags.father1=true;return "老人搖頭：「那年他入青要山之前，來我家喝了碗酒，說這趟不是去打獵，是去『還一樣東西』。還什麼，我問，他不說。」他拍拍你的肩，「你若要查，先去青要山，找他刻記號的那面石壁。」【父親之謎 · 一】";}},
@@ -2563,23 +2564,23 @@ const EVENTS=[
  {t:"亮出石斧，喝退他們",chk:S=>S.stats.wu>=22||"武力不足，唬不住人",fx:S=>{S.fame+=3;return "他們看了看你的斧，又看了看你的眼神，慢慢退入林中。你的名聲裡，多了一分不好惹。";}},
  {t:"交出糧袋，破財擋災",fx:S=>{S.money=Math.max(0,S.money-12);return "你把糧袋丟過去，轉身就走。回到家，母親問你為何兩手空空，你說——路上請了客。";}}]},
 {id:"ev_beehive",region:"any",title:"欽原之巢",body:"<p>你在崖邊發現一窩巨蜂，狀如鴛鴦——欽原！它的蜜據說能解百毒，但它的螫，能要命。</p>",choices:[
- {t:"煙燻取蜜（險）",chk:S=>S.skills.hunt>=2||"狩獵太淺，不敢近巢",fx:S=>{if(Math.random()<0.6){S.money+=22;skillXp('hunt',12);return "你以濕煙燻巢，險險取下半罐金蜜，賣了個好價錢。";}S.stamina-=25;return "一隻欽原穿煙而出，螫在你手背——整條手臂腫了三天。這課，學費不菲。";}},
+ {t:"煙燻取蜜（險）",chk:S=>S.skills.hunt>=2||"狩獵太淺，不敢近巢",fx:S=>{if(Math.random()<0.6){S.money+=22;skillXp('hunt',12);return "你以濕煙燻巢，險險取下半罐金蜜，賣了個好價錢。";}S.stamina=clamp(S.stamina-25,0,100);return "一隻欽原穿煙而出，螫在你手背——整條手臂腫了三天。這課，學費不菲。";}},
  {t:"記下位置，繞道走",fx:S=>{markSeen('qinyuan');return "你記下了巢的位置。知道哪裡不能去，有時比知道哪裡能去更值錢。【圖鑑記錄：欽原】";}}]},
 {id:"ev_salt",region:"any",title:"鹽",body:"<p>一個東海來的鹽販，願意用一袋海鹽換你的獸皮。在內陸，鹽比貝幣更像錢。</p>",choices:[
  {t:"換！鹽是硬通貨",fx:S=>{S.flags.salt=(S.flags.salt||0)+1;S.money+=8;return "交易做成。鹽販臨走說，東海的鹽路若有人能打通，那是潑天的富貴。【海鹽存貨 +1】";}},
- {t:"不換，獸皮留給母親做冬衣",karma:4,fx:S=>{S.favor.mum=clamp((S.favor.mum||50)+6,0,100);return "母親摸著獸皮，嘴上罵你傻，手卻一直没停——她連夜給你縫了件皮坎肩。";}}]},
+ {t:"不換，獸皮留給母親做冬衣",karma:4,fx:S=>{S.favor.mum=clamp((S.favor.mum||50)+6,0,100);return "母親摸著獸皮，嘴上罵你傻，手卻一直沒停——她連夜給你縫了件皮坎肩。";}}]},
 {id:"ev_drunk",region:"any",title:"醉酒的巫祝",body:"<p>老巫祝巫平喝醉了粟米酒，拉著你說胡話：「小子，你的影子……比別人的慢半拍。就像，就像你是從別的地方『借』來的……」</p>",choices:[
  {t:"心頭一震，追問下去",fx:S=>{S.flags.shadow=true;return "他卻已經鼾聲如雷。借來的影子——這句醉話，你記了很多年。";}},
  {t:"扶他回家，當是醉話",fx:S=>{S.rep+=2;return "你把他背回草廬。他的妻子塞給你兩個粟米餅，說這老頭醉了就愛說天書。";}}]},
 {id:"ev_flood_chick",region:"any",title:"河水暴漲",body:"<p>暴雨之後姬水暴漲，下游的窩棚進了水，有人喊救命，有人在搶搬糧食。</p>",choices:[
- {t:"下水救人",karma:8,fx:S=>{S.flags.saved=(S.flags.saved||0)+1;S.stamina-=15;S.rep+=6;return "你拖出兩個孩子一個老人。水退之後，你的名字在下游三個村子都傳遍了。";}},
+ {t:"下水救人",karma:8,fx:S=>{S.flags.saved=(S.flags.saved||0)+1;S.stamina=clamp(S.stamina-15,0,100);S.rep+=6;return "你拖出兩個孩子一個老人。水退之後，你的名字在下游三個村子都傳遍了。";}},
  {t:"組織人手築堤搬糧",chk:S=>S.skills.build>=1||"不懂建築，無從指揮",fx:S=>{S.rep+=5;skillXp('build',12);return "你指揮眾人以石籠沉水固堤——這法子，是你在另一個時代的書上看來的。此地的人第一次知道，堤可以這樣築。";}},
  {t:"守好自家門口就算",fx:S=>{return "洪水退了，你家無事。只是下游那幾戶人家，後來見了你，總是繞著走。";}}]},
 {id:"ev_sword_stone",region:"any",title:"試劍石",body:"<p>路邊有一塊巨石，上面滿是刀斧痕跡，相傳是古代勇士試兵器之處。石上有一道痕，比別的都深。</p>",choices:[
  {t:"以石斧全力一劈",fx:S=>{if(S.stats.wu>=40){S.fame+=5;return "斧落石開，你的痕，竟比那道最深的還深半分。圍觀的人倒吸涼氣——這一幕，會傳很久。";}S.stats.wu+=1;return "石上只多了一道淺痕。你甩了甩發麻的手：還差得遠。但差多遠，你現在知道了。";}},
  {t:"細看那道最深的痕",fx:S=>{S.stats.wux+=1;return "那道痕的收尾，有一個奇怪的頓挫——不像劈的，像『寫』的。你把這個形狀，記在了心裡。";}}]},
 {id:"ev_night_talk",region:"any",title:"夜話",body:"<p>篝火旁，老人們講起開天闢地的舊事：盤古、女媧、伏羲……你聽著這些「將來會被寫進書裡」的故事，忽然有點恍惚——在你的時代，它們是神話；在這裡，它們是昨天的事。</p>",choices:[
- {t:"把你知道的版本也講一段",fx:S=>{S.stats.mei+=1;skillXp('music',8);return "你講了個他們没聽過的版本，眾人嘖嘖稱奇，說阿石的夢裡有高人。自此，篝火旁總有你的位置。";}},
+ {t:"把你知道的版本也講一段",fx:S=>{S.stats.mei+=1;skillXp('music',8);return "你講了個他們沒聽過的版本，眾人嘖嘖稱奇，說阿石的夢裡有高人。自此，篝火旁總有你的位置。";}},
  {t:"靜靜聽，記在心裡",fx:S=>{S.stats.wux+=1;return "你把每一個版本都記下。版本之間對不上的地方，往往就是真相藏身的地方。";}}]},
 /* ---------- 女魃流浪鏈（一二周目 · 涿鹿之後）：幫佢定趕佢，係因果抉擇；幫，要俾旱到 ---------- */
 {id:"ev_nvba_1",region:"any",once:true,cond:S=>!!S.flags.zhuoluDone&&!S.chapter3,title:"神北行",body:"<p>前村的村口，一班人圍著一個衣青衣的女子，齊聲喊著一句古話：『神北行！神北行！』——那是逐魃的令：凡她流落到哪裡，人就這樣喊著，逼她往北走。</p><p>她沒有還口，也沒有哭，只是抱著一個空水囊，站在人群外面，等他們喊累。有人告訴你：她就是涿鹿那一戰落天止雨的天女。雨止之後，不得上。她所居不雨——這個村，已經四十日沒落過雨了。</p><p>村老望向你：外鄉人，你說句話——留她，還是趕她？</p>",choices:[
@@ -2597,15 +2598,15 @@ const EVENTS=[
  {t:"企遠一點，睇住佢哋行遠",fx:S=>{ S.flags.jcPair=true; S.metNPC=S.metNPC||{}; S.metNPC.jiangchen=true; S.metNPC.nubba=true; fav("jiangchen",3); return "你冇上前。有啲事，睇見，就夠了——上前，反而係一種打擾。佢哋行得好慢，慢到像一整段俾人刪走咗嘅歷史，喺你眼前，一寸一寸，挪出畫面。你記住咗呢個方向：北。將來若果天門之前需要證人，你知道去邊度搵——搵兩個，名冊上冇嘅人。【冊外之人 · 初見】【將臣 · 入錄】"; }}]},
 /* ---------- 姬水 ---------- */
 {id:"ev_js_axe",region:"jishui",once:true,title:"母親的針線",body:"<p>母親給你縫冬衣，針腳密得像怕漏風。她忽然說：「你父親走那天，也是這個天氣。他說，青要山裡有個東西，等了他半輩子。」</p>",choices:[
- {t:"問：什麼東西",fx:S=>{return "「他没說。」母親咬斷線頭，「他只說，那東西認得他，就像……認得自家人。」【父親之謎 · 線索】";}},
+ {t:"問：什麼東西",fx:S=>{return "「他沒說。」母親咬斷線頭，「他只說，那東西認得他，就像……認得自家人。」【父親之謎 · 線索】";}},
  {t:"說：等我長本事，一定把父親找回來",karma:3,fx:S=>{S.favor.mum=clamp((S.favor.mum||50)+5,0,100);return "母親笑著捶了你一下，眼圈卻紅了：「找回來……好，好。」";}}]},
 {id:"ev_js_well",region:"jishui",title:"井邊的爭執",body:"<p>兩戶人家為井水爭執，眼看要動手。你認得，其中一戶是獨居的老鰥夫，另一戶是人多勢眾的獵戶兄弟。</p>",choices:[
- {t:"提出輪流汲水的法子，還刻了記號在井欄",fx:S=>{skillXp('script',8);S.rep+=5;return "你用炭條在井欄刻下日夜記號，兩家輪用——文字還没出世，你已經在用『記號』定規矩了。";}},
+ {t:"提出輪流汲水的法子，還刻了記號在井欄",fx:S=>{skillXp('script',8);S.rep+=5;return "你用炭條在井欄刻下日夜記號，兩家輪用——文字還沒出世，你已經在用『記號』定規矩了。";}},
  {t:"幫人多的一邊，賣個人情",hist:3,fx:S=>{S.money+=5;return "獵戶兄弟拍你肩膀，塞了塊肉給你。老鰥夫提著空桶走開，背影佝僂。";}},
  {t:"幫老鰥夫說話",karma:6,fx:S=>{S.rep+=3;return "你替弱者出了頭。部落裡的老人們看你的眼神，從此不同。";}}]},
 {id:"ev_js_fire",region:"jishui",title:"第一次用火",body:"<p>族裡的孩子圍著看你生火，你鬼使神差地想起一個詞：衛生。你把「生食與疫病」的關係，半真半假地講了一遍。</p>",choices:[
  {t:"教大家烤熟食物、燒水再飲",fx:S=>{skillXp('cook',12);S.rep+=4;S.flags.hygiene=true;return "起初有人笑你多事。三個月後，族裡孩子腹瀉的少了大半。燧人氏鑽木取火，你鑽的是另一樣東西：習慣。";}},
- {t:"算了，入鄉隨俗",fx:S=>{return "你把話咽了回去。改變世界这种事，急不得——你對自己說。";}}]},
+ {t:"算了，入鄉隨俗",fx:S=>{return "你把話咽了回去。改變世界這种事，急不得——你對自己說。";}}]},
 /* ---------- 青要山 ---------- */
 {id:"ev_qy_marks",region:"qingyao",once:true,title:"石壁記號",body:"<p>你在青要山道旁找到那面石壁。上面刻著三代獵人的記號，最下面一道，是你父親的——一道斧痕，旁邊刻著一個你從未見過的符號：像一隻睜開的眼，又像一個未寫完的字。</p><p>斧痕指向山更深處。</p>",choices:[
  {t:"拓下符號，繼續深入",fx:S=>{S.fragments.includes('n2')||S.fragments.push('n2');S.flags.father2=true;return "你以獸皮拓下符號。就在這時，你發現自己背上的石斧，斧背内側，竟刻著一模一樣的小字——你二十年來，從未留意。【獲得真相碎片：石斧銘文】【父親之謎 · 二】";}},
@@ -2619,15 +2620,15 @@ const EVENTS=[
 /* ---------- 昆侖墟 ---------- */
 {id:"ev_kl_river",region:"kunlun",title:"弱水",body:"<p>昆侖之墟下，弱水環之，其深不可測，鴻毛不浮。你站在水邊，第一次真切地感到：有些地方，生人勿近四個字，不是嚇唬人的。</p>",choices:[
  {t:"以占卜問渡",chk:S=>S.skills.divine>=2||"占卜不足，不敢問天",fx:S=>{skillXp('divine',14);return "龜甲三灼，皆得『待時』。你收起龜甲——原來天意有時也很誠實：它說不行，就是不行。";}},
- {t:"沿岸尋找淺灘",fx:S=>{S.stamina-=12;return "你走了半日，弱水依然。昆侖的門，不是靠腳程叩開的。";}}]},
+ {t:"沿岸尋找淺灘",fx:S=>{S.stamina=clamp(S.stamina-12,0,100);return "你走了半日，弱水依然。昆侖的門，不是靠腳程叩開的。";}}]},
 {id:"ev_kl_voice",region:"kunlun",once:true,title:"墟中的聲音",body:"<p>夜裡宿在昆侖山腳，你聽見山上有人唱歌，沒有詞，只有調子——你怔住了：那調子，是你小時候，母親哄你睡覺時哼的。母親說，那是外祖母教她的。</p>",choices:[
  {t:"循聲上山",fx:S=>{S.flags.song=true;return "你走了整夜，歌聲始終在前方一箭之地。天亮時你發現，自己站在陸吾守門的石階下。有些歌，是唱給『回來的人』聽的。【線索：母親的歌謠】";}},
- {t:"把這件事記在心裡，先睡",fx:S=>{S.stats.wux+=1;return "你没有追。有些線索，要等心夠靜了，才看得清它連向哪裡。";}}]},
+ {t:"把這件事記在心裡，先睡",fx:S=>{S.stats.wux+=1;return "你沒有追。有些線索，要等心夠靜了，才看得清它連向哪裡。";}}]},
 /* ---------- 青丘 ---------- */
 {id:"ev_qq_wedding",region:"qingqiu",title:"塗山之歌",body:"<p>青丘塗山氏有女待嫁，族中唱起古老的歌：「綏綏白狐，九尾龐龐。」女嬌姑娘站在狐群之畔，問你：「你說，狐是祥瑞，還是妖物？」</p>",choices:[
  {t:"答：看它遇見誰。祥瑞與妖，從來是人定的",fx:S=>{S.favor.jiuwei=clamp((S.favor.jiuwei||20)+10,0,100);S.stats.zhi+=1;return "女嬌眼睛一亮：「這句話，我等了很久，才有人說出口。」她對你的態度，明顯不同了。";}},
  {t:"答：九尾食人，自然是妖",fx:S=>{S.favor.jiuwei=clamp((S.favor.jiuwei||20)-8,0,100);return "女嬌淡淡一笑：「書上寫的，你全信？」她轉身走入狐群，九條影子在月光裡一晃。";}},
- {t:"答：我没讀過書，我只信眼睛",fx:S=>{S.favor.jiuwei=clamp((S.favor.jiuwei||20)+5,0,100);return "「好一句信眼睛。」女嬌說，「那你看著——」她身後的影子，好像比剛才多了一條，又好像没有。";}}]},
+ {t:"答：我沒讀過書，我只信眼睛",fx:S=>{S.favor.jiuwei=clamp((S.favor.jiuwei||20)+5,0,100);return "「好一句信眼睛。」女嬌說，「那你看著——」她身後的影子，好像比剛才多了一條，又好像沒有。";}}]},
 {id:"ev_qq_jade",region:"qingqiu",title:"青丘之玉",body:"<p>你在溪邊拾到一塊溫潤的玉，玉上有天然的紋，像一幅小小的山水。塗山氏的玉匠說，這種玉，是給『有緣人』留的。</p>",choices:[
  {t:"送給女嬌",fx:S=>{S.favor.jiuwei=clamp((S.favor.jiuwei||20)+12,0,100);S.stats.mei+=1;return "女嬌接過玉，摩挲良久：「塗山氏的女兒，不輕易收人的東西。收了，就是認了這份緣。」";}},
  {t:"賣給玉匠",fx:S=>{S.money+=30;return "三十貝入手。玉匠笑得合不攏嘴——你大概賣便宜了，但貝幣是實在的。";}},
@@ -2638,14 +2639,14 @@ const EVENTS=[
  {t:"以獸皮換她的綃",fx:S=>{S.money+=20;return "鮫綃入水不濕，是王公才用得起的東西。這筆買賣，你賺了。";}},
  {t:"勸她快回深水，漁人要來了",karma:6,fx:S=>{return "鮫人滑入水中，只留下一圈漣漪和一句話：「岸上的好人，我記住你的臉了。」";}}]},
 {id:"ev_dh_fusang",region:"donghai",title:"扶桑",body:"<p>湯谷之畔，扶桑樹高不知幾許，十日的傳說從這裡開始。守樹的老人任樵說：「後生，你可知十個太陽一起出來那年，死了多少人？」</p>",choices:[
- {t:"說：我知道，后羿射落了九個",fx:S=>{S.flags.sun1=true;META.sunDoubt=true;return "老人搖頭，壓低聲音：「書是那麼寫的。可你想過没有——十日並出，是誰放它們出來的？」他指了指天上，閉口不言。【黑歷史 · 線索：十日之疑】";}},
+ {t:"說：我知道，后羿射落了九個",fx:S=>{S.flags.sun1=true;META.sunDoubt=true;return "老人搖頭，壓低聲音：「書是那麼寫的。可你想過沒有——十日並出，是誰放它們出來的？」他指了指天上，閉口不言。【黑歷史 · 線索：十日之疑】";}},
  {t:"請老人講講那年的事",fx:S=>{skillXp('divine',10);S.stats.wux+=1;return "老人講了一夜。你發現，他講的版本，和你讀過的，在一個地方對不上：那一年，先死的不是人，是『知道得太多的人』。";}},
  {t:"問老人：你守這棵樹，守了多少年了",fx:S=>{S.flags.fusangElder=true;return "老人望著湯谷的方向，望了很久：「我年輕那陣，是給甘淵挑水的人。水，是給一位……」他忽然住口，像那個名字，說出來會燙。「算了。」他擺擺手，「她如今還浴不浴日，我也不知道了。」那句話，他停在半句，沒有講完。";}}]},
 {id:"ev_dh_storm",region:"donghai",title:"颶風",body:"<p>海上颶風將至，漁船還未歸港，岸上的人急得團團轉。</p>",choices:[
  {t:"點起烽火引船",fx:S=>{S.flags.saved=(S.flags.saved||0)+1;S.rep+=5;skillXp('boat',10);return "烽火在雨幕裡燒起來，三艘漁船循光歸港。漁人們把你高高拋起——在海邊，命比什麼都重。";}},
  {t:"幫忙拉纜收網",fx:S=>{S.money+=8;skillXp('boat',8);return "你幫漁人搶收了漁獲，分得一份。海上的飯，是拿命換的，分你一份，是認了你這個朋友。";}}]},
 /* ---------- 涿鹿 ---------- */
-{id:"ev_zl_fog",region:"zhuolu",title:"涿鹿的霧",body:"<p>涿鹿之野的霧，是出了名的：一起霧，三步之外不見人。九黎的老兵說，這霧是蚩尤的兵——還没開打，霧先到了。</p>",choices:[
+{id:"ev_zl_fog",region:"zhuolu",title:"涿鹿的霧",body:"<p>涿鹿之野的霧，是出了名的：一起霧，三步之外不見人。九黎的老兵說，這霧是蚩尤的兵——還沒開打，霧先到了。</p>",choices:[
  {t:"研習辨向之法",fx:S=>{skillXp('boat',6);skillXp('divine',8);S.flags.fogwise=true;return "你學著以風向、獸徑、星辰辨位。霧再大，心裡有北，就不算迷路。【獲得：霧中辨向】";}},
  {t:"這霧不對勁，退回營地",fx:S=>{return "你退回營地。老兵在身後說：知道怕霧的，才有命打第二仗。";}}]},
 {id:"ev_zl_copper",region:"zhuolu",title:"銅礦",body:"<p>你在山坳裡發現一處露天銅礦，礦石泛著青綠的光。九黎的銅兵，就是從這樣的山裡出來的。</p>",choices:[
@@ -2658,16 +2659,16 @@ const EVENTS=[
 {id:"ev_bq_wounded",region:"banquan",title:"溪邊的傷兵",body:"<p>溪邊躺著一個神農氏的傷兵，腿上中了一支有熊氏的箭。他抓住你的袖子：「别……别叫人，我逃出來的，回去也是死。」</p>",choices:[
  {t:"替他拔箭療傷，藏起來",karma:8,fx:S=>{S.flags.saved=(S.flags.saved||0)+1;skillXp('med',12);S.flags.deserter=true;return "你替他處理了傷口，藏在芦苇蕩裡。他說他叫姜石年，原是神農的藥童——『炎帝……快不行了，他們不讓說。』【炎帝線索】";}},
  {t:"給他水和乾糧，放他走",karma:4,fx:S=>{return "他一瘸一拐地消失在暮色裡。你不知道他活不活得成，但你給了他一個機會。";}},
- {t:"交給有熊氏的巡哨",hist:4,fx:S=>{S.money+=10;S.favor.dachang=clamp((S.favor.dachang||20)+5,0,100);return "巡哨賞了你十貝。大鴻將軍聽說此事，點了點頭。只是那傷兵被拖走時的眼神，你很久没忘。";}}]},
+ {t:"交給有熊氏的巡哨",hist:4,fx:S=>{S.money+=10;S.favor.dachang=clamp((S.favor.dachang||20)+5,0,100);return "巡哨賞了你十貝。大鴻將軍聽說此事，點了點頭。只是那傷兵被拖走時的眼神，你很久沒忘。";}}]},
 /* ---------- 藥谷 ---------- */
 {id:"ev_sg_poisonherb",region:"shennong",title:"斷腸草",body:"<p>藥谷深處有一株草，葉如茶，香如蜜——斷腸草。神農一脈的人說，老神農嘗過的毒裡，就數它最烈，解藥要在半個時辰內服下。</p>",choices:[
  {t:"仔細辨認，採樣記下",fx:S=>{skillXp('med',16);S.flags.herbs=(S.flags.herbs||0)+1;return "你把斷腸草的形、香、生長之地一一記下。認識毒，是醫者的第一課。【靈藥採集 +1】";}},
  {t:"遠離它，毒草莫近",fx:S=>{return "你繞開了那片草。姜苓在遠處喊你食飯，聲音清亮——活著，真好。";}}]},
 {id:"ev_sg_bee",region:"shennong",title:"谷中蜂",body:"<p>一群野蜂圍著你轉，姜苓在旁邊笑：「它們喜歡你身上的藥香。別動，我教你引蜂。」</p>",choices:[
  {t:"跟姜苓學引蜂採蜜",fx:S=>{skillXp('tame',12);skillXp('cook',10);S.money+=10;S.favor.aling=clamp((S.favor.aling||30)+6,0,100);return "你學會了以煙引蜂，採得野蜜。姜苓笑著把最大的一塊蜜脾塞給你：「甜吧？藥谷的日子，苦裡有甜的。」";}},
- {t:"揮手趕蜂",fx:S=>{S.stamina-=6;return "你被蜇了兩個包。姜苓笑到直不起腰——好吧，這課的學費是兩個包。";}}]},
+ {t:"揮手趕蜂",fx:S=>{S.stamina=clamp(S.stamina-6,0,100);return "你被蜇了兩個包。姜苓笑到直不起腰——好吧，這課的學費是兩個包。";}}]},
 /* ---------- 昆侖 ---------- */
-{id:"ev_kl_dijiang",region:"kunlun",title:"帝江之舞",body:"<p>天山腳下，一團赤如丹火的影子在跳舞——六足四翼，渾敦無面，正是帝江。它没有眼睛，卻「看」向你，舞步忽然慢下來，像在等你跟上。</p>",choices:[
+{id:"ev_kl_dijiang",region:"kunlun",title:"帝江之舞",body:"<p>天山腳下，一團赤如丹火的影子在跳舞——六足四翼，渾敦無面，正是帝江。它沒有眼睛，卻「看」向你，舞步忽然慢下來，像在等你跟上。</p>",choices:[
  {t:"跟著它的舞步跳（悟性高者自通）",fx:S=>{if(S.stats.wux>=45){S.books.hetu=true;return "你跳著跳著，忽然明白了：這支舞的步法，就是河圖的紋路！帝江停下舞，六足輕點你的額頭。【領悟：河圖洛書殘卷（帝江之舞）】";}return "你跟了半天，只覺得頭暈眼花。帝江似乎有些失望，舞著舞著飄遠了。";}},
  {t:"資質愚鈍者，反而盤坐下來，閉目聽拍",fx:S=>{if(S.stats.wux<=25){S.books.hetu=true;S.stats.wux+=4;return "你索性不看，閉目聽它的足音——咚，咚，咚咚。原來舞不在形，在拍。你睜開眼時，帝江正對著你，六足齊齊一頓，像行了一禮。【彩蛋：愚者之悟 · 領悟河圖洛書殘卷】";}return "你閉目聽了半晌，只聽見自己的心跳。帝江的舞，不是跳給聰明人看的——也不是跳給裝睡的人看的。";}},
  {t:"行禮，退開",fx:S=>{markSeen('dijiang');return "你退到一旁，看完了一整支舞。無面之神的舞，是這個世界最古老的文字。【圖鑑記錄：帝江】";}}]},
@@ -2729,7 +2730,7 @@ const COMPANIONS={
      {favor:75,title:"石伯的腿 · 二",body:"<p>石伯從懷裡掏出一塊箭簇，遞給你。箭簇非石非銅，入手極輕，泛著月光似的冷芒。「那一夜射斷我腿的，就是這個。我留著它，是想有朝一日，問問射箭的人——你們到底在守什麼，守到要殺人滅口？」</p>",fx:S=>{S.flags.stone_act2=true;S.flags.skyshard=true;return "【獲得：天外箭簇】【真相拼圖：天庭之箭】這塊碎片，日後會在你意想不到的地方，派上用場。";}}],
     request:{favor:50,deadline:2,title:"石伯的請求",body:"<p>石伯一早來找你，背上弓箭全副武裝，臉色鐵青：「我夢見姬岩了。他站在那個山洞口，沖我招手。我要自己去一趟青要山——你陪我去，或者，我自己去。」老人今年六十有三，腿是斷的。</p>",
       okText:"你們重入青要山。山洞還在，守洞的人卻撤了——只留下一地灰燼，和灰燼裡半塊燒焦的獸皮，上面是你父親的筆跡：「……簿在人在，簿毀……」下半句，燒沒了。石伯對著山洞，磕了三個頭。【真相拼圖：灰燼遺書】",fx:S=>{S.flags.stone_req=true;S.favor.stoneuncle=clamp((S.favor.stoneuncle||0)+15,0,100);},
-      lateText:"石伯自己去了青要山。三日後，下山的人在山道旁找到他的弓——人，沒找到。和三年前，你父親一模一樣。青要山，又收走了一個老獵人。【石伯 · 失蹤】",lateFx:S=>{leaveParty('stoneuncle');S.flags.stone_gone=true;}}},
+      lateText:"石伯自己去了青要山。三日後，下山的人在山道旁找到他的弓——人，沒找到。和三年前，你父親一模一樣。青要山，又收走了一個老獵人。【石伯 · 失蹤】",lateFx:S=>{leaveParty('stoneuncle');S.flags.stoneGone=true;}}},
   kuafu:{npc:"kuafu",role:"守夜人",roleFx:"據點有守夜人：據點夜間無憂，隊伍野外紮營不遭夜襲。",
     stats:{hp:120,atk:19,spd:5,row:"front"},skillName:"逐日拳",
     recruit:{text:"好感 50 ＋ 魅力 30：巨人只跟『追得上他三步』的人走——那是個比喻，他說的。",check:S=>(S.favor.kuafu||20)>=50&&S.stats.mei>=30},
@@ -2738,7 +2739,7 @@ const COMPANIONS={
      {favor:80,title:"夸父的心事 · 二",body:"<p>夸父把他的手杖遞給你看。杖身斑駁，刻滿細密的刻痕——不是裝飾，是記事的符號，一代代刻下去的。他說：「等我哪天追日去了，這根杖，你替我收好。杖在，我們族就沒有白活。」</p>",fx:S=>{S.flags.kuafu_act2=true;return "你忽然想起一句你讀過的話：『棄其杖，化為鄧林。』你的心，沉了一下。【真相拼圖：鄧林之杖（預兆）】";}}],
     request:{favor:65,deadline:3,title:"夸父的請求",body:"<p>夸父來找你，神色前所未有地鄭重：「我要去追一次日。不是玩笑——昨夜我夢見祖父，他說太陽這幾日『走得不對』，像被人挪了位置。你陪我去看一眼，看完我就回來。」</p>",
       okText:"你們追了三日。第三日黃昏，太陽果然在不該落的位置停了一瞬——只有一瞬，像有一隻手，在天外把牠推回了軌道。夸父站在山巔，浑身發抖：「你看見了嗎？它……是被『擺』上去的。」【真相拼圖：被擺放的太陽】",fx:S=>{S.flags.kuafu_req=true;S.fragments.includes('c2')||S.fragments.push('c2');},
-      lateText:"夸父獨自去追日了。消息在半個月後傳來：他在河、渭之間倒下，臨死還望著西邊。他追的不是太陽——至死，他都在追那個答案。【夸父 · 逐日而亡】",lateFx:S=>{leaveParty('kuafu');S.flags.kuafu_dead=true;S.hist-=6;}}},
+      lateText:"夸父獨自去追日了。消息在半個月後傳來：他在河、渭之間倒下，臨死還望著西邊。他追的不是太陽——至死，他都在追那個答案。【夸父 · 逐日而亡】",lateFx:S=>{leaveParty('kuafu');S.flags.kuafuDead=true;S.hist-=6;}}},
   limu:{npc:"limu",role:"教頭",roleFx:"據點有教頭：全隊修煉武藝的收益提升，戰鬥中士氣更穩。",
     stats:{hp:95,atk:17,spd:6,row:"front"},skillName:"破陣槍",
     recruit:{text:"好感 55 ＋ 投效軒轅：力牧只為他認可的旗幟效力，也只跟他認可的人走。",check:S=>(S.favor.limu||20)>=55&&S.allegiance==='huang'},
